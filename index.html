@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ses ve Ses Kaynakları Testi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --secondary: #F5A623;
+            --success: #7ED321;
+            --danger: #D0021B;
+            --chalkboard: #2d4d3c;
+            --wood: #6d4c41;
+            --bg-color: #E8F4F8;
+            --card-bg: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            width: 95%;
+            max-width: 500px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            border: 4px solid var(--primary);
+        }
+
+        /* Giriş Ekranı - Kara Tahta Tasarımı */
+        #intro-screen {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .chalkboard {
+            background: var(--chalkboard);
+            border: 12px solid var(--wood);
+            border-radius: 10px;
+            padding: 30px 20px;
+            color: white;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.5), 0 5px 15px rgba(0,0,0,0.3);
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .chalkboard::after {
+            content: "🖍️";
+            position: absolute;
+            bottom: 5px;
+            right: 15px;
+            font-size: 24px;
+        }
+
+        .chalkboard h1 {
+            margin-top: 0;
+            font-size: 1.8rem;
+            border-bottom: 2px dashed rgba(255,255,255,0.3);
+            padding-bottom: 10px;
+            color: #f0f0f0;
+        }
+
+        .info-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin: 20px 0;
+            color: #e0e0e0;
+        }
+
+        .rules {
+            display: inline-block;
+            text-align: left;
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+        }
+
+        /* Header - Score & Lives */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stat-box {
+            background: #f0f7ff;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid #d0e5f5;
+        }
+
+        .lives-container {
+            color: var(--danger);
+        }
+
+        .score-container {
+            color: var(--primary);
+            position: relative;
+        }
+
+        /* Soru Alanı */
+        #quiz-screen {
+            display: none;
+            position: relative;
+            z-index: 1;
+        }
+
+        .question-box {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+            line-height: 1.4;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+            border-bottom: 5px solid #357ABD;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 3px solid #eee;
+            padding: 15px;
+            border-radius: 15px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 3px 0 #eee;
+        }
+
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+
+        .option-prefix {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            margin-right: 15px;
+            flex-shrink: 0;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .option-btn.correct {
+            background: var(--success);
+            color: white;
+            border-color: #6fb91d;
+            box-shadow: 0 3px 0 #5da115;
+        }
+
+        .option-btn.wrong {
+            background: var(--danger);
+            color: white;
+            border-color: #b00217;
+            box-shadow: 0 3px 0 #8a0112;
+        }
+
+        /* Puan Animasyonu */
+        #feedback-puan {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3.5rem;
+            font-weight: 800;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            text-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+
+        @keyframes popUp {
+            0% { transform: translate(-50%, 0) scale(0.5); opacity: 0; }
+            50% { transform: translate(-50%, -80px) scale(1.4); opacity: 1; }
+            100% { transform: translate(-50%, -150px) scale(1); opacity: 0; }
+        }
+
+        .animate-points {
+            animation: popUp 1s ease-out forwards;
+        }
+
+        /* Sonuç Ekranları */
+        .result-screen {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+
+        .result-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .btn-main {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #d98d1a;
+            transition: all 0.1s;
+        }
+
+        .btn-main:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #d98d1a;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #eee;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Dekorlar */
+        .decor {
+            position: absolute;
+            z-index: 0;
+            opacity: 0.1;
+            font-size: 50px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Dekorlar -->
+        <div class="decor" style="top:10px; right: 10px;">🔔</div>
+        <div class="decor" style="bottom:10px; left: 10px;">🧪</div>
+        <div class="decor" style="bottom:50px; right: 20px;">🎶</div>
+
+        <!-- Feedback Puan -->
+        <div id="feedback-puan"></div>
+
+        <!-- Giriş Ekranı -->
+        <div id="intro-screen">
+            <div class="chalkboard">
+                <h1>FEN BİLGİSİ TESTİ</h1>
+                <p class="info-text">Merhaba küçük bilgin! Bugün <b>Ses ve Ses Kaynakları</b> konusunu ne kadar iyi öğrendiğini test edeceğiz.</p>
+                <div class="rules">
+                    ✨ Her doğru cevap: <b>+10 Puan</b><br>
+                    ❌ Her yanlış cevap: <b>-5 Puan</b><br>
+                    ❤️ Toplam Can: <b>4 Hak</b>
+                </div>
+            </div>
+            <button class="btn-main" onclick="startGame()">Hadi Başlayalım!</button>
+        </div>
+
+        <!-- Üst Bilgi Çubuğu -->
+        <div id="stats-header" class="header" style="display: none;">
+            <div class="stat-box score-container">
+                ⭐ <span id="score">0</span>
+            </div>
+            <div class="stat-box lives-container">
+                ❤️ <span id="lives">4</span>
+            </div>
+        </div>
+
+        <div id="progress-container" class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <!-- Soru Ekranı -->
+        <div id="quiz-screen">
+            <div class="question-box" id="question-text">
+                Soru yükleniyor...
+            </div>
+            <div class="options-container" id="options">
+                <!-- Seçenekler JS ile dolacak -->
+            </div>
+        </div>
+
+        <!-- Oyun Bitti Ekranı -->
+        <div id="game-over-screen" class="result-screen">
+            <div class="result-icon">😢</div>
+            <h2>Canların Bitti!</h2>
+            <p>Üzülme, kitaplarını biraz daha karıştırıp tekrar deneyebilirsin!</p>
+            <h3 id="final-score-fail" style="color: var(--primary);">Puanın: 0</h3>
+            <button class="btn-main" onclick="restartGame()">Tekrar Dene</button>
+        </div>
+
+        <!-- Tebrikler Ekranı -->
+        <div id="success-screen" class="result-screen">
+            <div class="result-icon">🎓🏆</div>
+            <h2>Tebrikler Şampiyon!</h2>
+            <p>Tüm soruları başarıyla tamamladın. Sen harika bir bilim insanısın!</p>
+            <h3 id="final-score-success" style="color: var(--success);">Puanın: 0</h3>
+            <button class="btn-main" onclick="restartGame()">Baştan Başla</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Ses çıkaran her varlığa ne ad verilir?", a: ["Ses dalgası", "Ses kaynağı", "Işık kaynağı"], correct: 1 },
+            { q: "Sesin oluşabilmesi için maddelerin ne yapması gerekir?", a: ["Isınması", "Titreşmesi", "Aydınlanması"], correct: 1 },
+            { q: "Aşağıdakilerden hangisi sesin yayılma şeklini en iyi tarif eder?", a: ["Sadece yukarı doğru yayılır.", "Sadece bir doğrultuda yayılır.", "Her yöne dalgalar halinde yayılır."], correct: 2 },
+            { q: "Bir sınıfta öğretmen konuşurken sesi kimler duyabilir?", a: ["Sadece ön sırada oturanlar", "Sadece öğretmene yakın olanlar", "Sınıftaki tüm öğrenciler"], correct: 2 },
+            { q: "Aşağıdakilerden hangisi bir 'doğal' ses kaynağıdır?", a: ["Piyano", "Gök gürültüsü", "Televizyon"], correct: 1 },
+            { q: "İnsan müdahalesi olmadan, doğada kendiliğinden ses çıkaran kaynaklara ne denir?", a: ["Yapay ses kaynağı", "Doğal ses kaynağı", "Mekanik ses kaynağı"], correct: 1 },
+            { q: "Aşağıdakilerden hangisi bir 'yapay' ses kaynağıdır?", a: ["Kuş sesi", "Gitar sesi", "Dere şırıltısı"], correct: 1 },
+            { q: "Suya atılan bir taşın oluşturduğu halkalar gibi her yöne yayılan şey nedir?", a: ["Işık", "Ses", "Gölge"], correct: 1 },
+            { q: "Aşağıdaki eşleştirmelerden hangisi yanlıştır?", a: ["Şelale -> Doğal ses kaynağı", "Flüt -> Yapay ses kaynağı", "Radyo -> Doğal ses kaynağı"], correct: 2 },
+            { q: "Duran bir davula tokmakla vurduğumuzda ses çıkmasının temel sebebi nedir?", a: ["Davulun rengi", "Davulun derisinin titreşmesi", "Davulun büyük olması"], correct: 1 },
+            { q: "Ormanda yürürken duyduğumuz rüzgar uğultusu ne tür bir ses kaynağıdır?", a: ["Doğal", "Yapay", "Teknolojik"], correct: 0 },
+            { q: "Aşağıdakilerden hangisi sesin her yöne yayıldığını kanıtlar?", a: ["Sesin çok şiddetli olması", "Arkası dönük birinin ismini duyduğunda bakması", "Sesin sadece havada yayılması"], correct: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let lives = 4;
+        let canClick = true;
+
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsEl = document.getElementById('options');
+        const progressFillEl = document.getElementById('progress-fill');
+        const feedbackPuanEl = document.getElementById('feedback-puan');
+
+        function startGame() {
+            document.getElementById('intro-screen').style.display = 'none';
+            document.getElementById('stats-header').style.display = 'flex';
+            document.getElementById('progress-container').style.display = 'block';
+            document.getElementById('quiz-screen').style.display = 'block';
+            initQuiz();
+        }
+
+        function initQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            lives = 4;
+            updateUI();
+            showQuestion();
+            document.getElementById('game-over-screen').style.display = 'none';
+            document.getElementById('success-screen').style.display = 'none';
+        }
+
+        function showQuestion() {
+            canClick = true;
+            const q = questions[currentQuestion];
+            questionTextEl.innerText = q.q;
+            optionsEl.innerHTML = '';
+            
+            const prefixes = ['A', 'B', 'C'];
+            const prefixColors = ['#FF9F43', '#28C76F', '#4B9BFA']; // Turuncu, Yeşil, Mavi
+
+            q.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<span class="option-prefix" style="background-color: ${prefixColors[index]}">${prefixes[index]}</span> ${opt}`;
+                btn.onclick = () => handleAnswer(index, btn);
+                optionsEl.appendChild(btn);
+            });
+
+            progressFillEl.style.width = `${(currentQuestion / questions.length) * 100}%`;
+        }
+
+        function handleAnswer(index, btn) {
+            if (!canClick) return;
+            canClick = false;
+
+            const isCorrect = index === questions[currentQuestion].correct;
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                score += 10;
+                showFeedback('+10', 'var(--success)');
+            } else {
+                btn.classList.add('wrong');
+                optionsEl.children[questions[currentQuestion].correct].classList.add('correct');
+                score = Math.max(0, score - 5);
+                lives--;
+                showFeedback('-5', 'var(--danger)');
+            }
+
+            updateUI();
+
+            setTimeout(() => {
+                if (lives <= 0) {
+                    endGame(false);
+                } else {
+                    currentQuestion++;
+                    if (currentQuestion < questions.length) {
+                        showQuestion();
+                    } else {
+                        endGame(true);
+                    }
+                }
+            }, 1500);
+        }
+
+        function showFeedback(text, color) {
+            feedbackPuanEl.innerText = text;
+            feedbackPuanEl.style.color = color;
+            feedbackPuanEl.classList.remove('animate-points');
+            void feedbackPuanEl.offsetWidth; 
+            feedbackPuanEl.classList.add('animate-points');
+        }
+
+        function updateUI() {
+            scoreEl.innerText = score;
+            livesEl.innerText = lives;
+        }
+
+        function endGame(success) {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('stats-header').style.display = 'none';
+            document.getElementById('progress-container').style.display = 'none';
+            
+            if (success) {
+                document.getElementById('success-screen').style.display = 'block';
+                document.getElementById('final-score-success').innerText = `Puanın: ${score}`;
+            } else {
+                document.getElementById('game-over-screen').style.display = 'block';
+                document.getElementById('final-score-fail').innerText = `Puanın: ${score}`;
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('intro-screen').style.display = 'block';
+            document.getElementById('game-over-screen').style.display = 'none';
+            document.getElementById('success-screen').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
